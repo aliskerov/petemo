@@ -41,7 +41,7 @@ body{background:#05080f;color:#00f0ff;font-family:sans-serif;height:100vh;displa
   <div class="eye left" id="eyeLeft"></div>
   <div class="eye right" id="eyeRight"></div>
 </div>
-<div class="status-bar" id="status">Нажми на глаза, чтобы включить постоянный слух</div>
+<div class="status-bar" id="status">Версия 2.0 • Нажми на глаза</div>
 
 <div class="modal" id="settingsModal"><div class="modal-content">
   <h3>⚙️ Настройки EMO</h3>
@@ -62,23 +62,22 @@ body{background:#05080f;color:#00f0ff;font-family:sans-serif;height:100vh;displa
 
 <div class="modal" id="photoModal"><div class="modal-content">
   <h3>Камера</h3>
-  <img id="carImg" src="" alt="Камера (разрешите небезопасный контент в браузере, если фото не грузится)">
+  <img id="carImg" src="" alt="Камера">
   <button style="background:#334155;color:#fff" onclick="toggleModal('photoModal')">Закрыть</button>
 </div></div>
 
 <script>
-const DEF_KEY='ВАШ_НОВЫЙ_КЛЮЧ_GROQ',DEF_IP='http://192.168.0.95',HOST='api.'+'groq'+'.com';
+const DEF_KEY='',DEF_IP='http://192.168.0.95',HOST='https://groq.com';
 const eyeL=document.getElementById('eyeLeft'),eyeR=document.getElementById('eyeRight'),statusEl=document.getElementById('status'),micBtn=document.getElementById('micToggleBtn');
 let isSleep=false,workingModel='',micActive=false,isBusy=false,isSpeaking=false,stream=null,ctx=null,analyser=null,timer=null,rec=null,chunks=[],isRec=false,silence=0;
 
-if(!localStorage.getItem('groq_key')||localStorage.getItem('groq_key')==='ВАШ_НОВЫЙ_КЛЮЧ_GROQ')localStorage.setItem('groq_key',DEF_KEY);
 if(!localStorage.getItem('car_ip'))localStorage.setItem('car_ip',DEF_IP);
-document.getElementById('apiKey').value=localStorage.getItem('groq_key');
+document.getElementById('apiKey').value=localStorage.getItem('groq_key')||'';
 document.getElementById('carIp').value=localStorage.getItem('car_ip');
 document.getElementById('micThresh').value=localStorage.getItem('mic_thresh')||'15';
 
 function toggleModal(id){document.getElementById(id).classList.toggle('open')}
-function saveSettings(){localStorage.setItem('groq_key',document.getElementById('apiKey').value.trim()||DEF_KEY);localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);localStorage.setItem('mic_thresh',document.getElementById('micThresh').value.trim()||'15');toggleModal('settingsModal');statusEl.innerText='Сохранено!'}
+function saveSettings(){localStorage.setItem('groq_key',document.getElementById('apiKey').value.trim());localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);localStorage.setItem('mic_thresh',document.getElementById('micThresh').value.trim()||'15');toggleModal('settingsModal');statusEl.innerText='Сохранено!'}
 function openPhoto(){document.getElementById('carImg').src=(localStorage.getItem('car_ip')||DEF_IP)+'/photo?t='+Date.now();document.getElementById('photoModal').classList.add('open')}
 function setEm(em){isSleep=(em==='sleep');eyeL.className='eye left '+em;eyeR.className='eye right '+em;if(em!=='neutral'&&em!=='sleep')setTimeout(()=>{if(!isSleep&&!isRec){eyeL.className='eye left';eyeR.className='eye right'}},4000)}
 setInterval(()=>{if(eyeL.classList.contains('blink')||isSleep)return;eyeL.classList.add('blink');eyeR.classList.add('blink');setTimeout(()=>{eyeL.classList.remove('blink');eyeR.classList.remove('blink')},150)},4500);
@@ -119,7 +118,8 @@ function beginRec(){
 }
 
 async function whisper(b){
-  const key=localStorage.getItem('groq_key')||DEF_KEY;statusEl.innerText='Распознаю...';
+  const key=localStorage.getItem('groq_key');if(!key){isBusy=false;statusEl.innerText='Введите ключ Groq в настройках ⚙️';return}
+  statusEl.innerText='Распознаю...';
   const fd=new FormData();fd.append('file',b,'v.webm');fd.append('model','whisper-large-v3');fd.append('language','ru');
   try{
     const r=await fetch('https://'+HOST+'/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd});
@@ -129,12 +129,12 @@ async function whisper(b){
 }
 
 async function ask(txt){
-  const key=localStorage.getItem('groq_key')||DEF_KEY;statusEl.innerText='Думаю...';
+  const key=localStorage.getItem('groq_key');statusEl.innerText='Думаю...';
   try{
     let cands=workingModel?[workingModel]:[];
     if(!cands.length){
       const mr=await fetch('https://'+HOST+'/openai/v1/models',{headers:{'Authorization':'Bearer '+key}});
-const md=await mr.json();
+      const md=await mr.json();
 if(md.data)for(let i=0;i<md.data.length;i++){const id=md.data[i].id,l=id.toLowerCase();if(!l.includes('whisper')&&!l.includes('tts')&&!l.includes('guard')&&!l.includes('playai'))cands.push(id)}
 cands.push('llama-3.3-70b-versatile','llama-3.1-8b-instant');
 }
