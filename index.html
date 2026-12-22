@@ -41,20 +41,19 @@ body{background:#05080f;color:#00f0ff;font-family:sans-serif;height:100vh;displa
   <div class="eye left" id="eyeLeft"></div>
   <div class="eye right" id="eyeRight"></div>
 </div>
-<div class="status-bar" id="status">Версия 2.0 • Нажми на глаза</div>
+<div class="status-bar" id="status">Нажми на глаза, чтобы поговорить (без VPN)</div>
 
 <div class="modal" id="settingsModal"><div class="modal-content">
   <h3>⚙️ Настройки EMO</h3>
-  <input type="password" id="apiKey" placeholder="Ключ Groq">
-  <input type="text" id="carIp" placeholder="IP машинки">
-  <input type="number" id="micThresh" value="15" placeholder="Порог микрофона">
+  <input type="text" id="carIp" placeholder="IP машинки (например http://192.168.0.95)">
+  <input type="password" id="apiKey" placeholder="Ключ OpenRouter (необязательно)">
   <button onclick="saveSettings()">Сохранить</button>
   <button style="background:#334155;color:#fff" onclick="toggleModal('settingsModal')">Закрыть</button>
 </div></div>
 
 <div class="modal" id="helpModal"><div class="modal-content">
   <h3>❓ Команды</h3>
-  <div class="help-card"><b>🎙️ Слух:</b> Нажми на глаза один раз. Говори, через 1 сек тишины Эмо ответит.</div>
+  <div class="help-card"><b>🎙️ Слух:</b> Нажми на глаза. Когда они станут жёлтыми — говори.</div>
   <div class="help-card"><b>🚗 Езда:</b> <i>Вперед, Назад, Влево, Вправо, Осмотрись, Гуляй, Стой</i>.</div>
   <div class="help-card"><b>🎭 Трюки:</b> <i>Станцуй, Покружись, Иди спать</i>, любые вопросы.</div>
   <button onclick="toggleModal('helpModal')">Понятно</button>
@@ -67,88 +66,127 @@ body{background:#05080f;color:#00f0ff;font-family:sans-serif;height:100vh;displa
 </div></div>
 
 <script>
-const DEF_KEY='',DEF_IP='http://192.168.0.95',HOST='https://groq.com';
+const DEF_IP='http://192.168.0.95';
 const eyeL=document.getElementById('eyeLeft'),eyeR=document.getElementById('eyeRight'),statusEl=document.getElementById('status'),micBtn=document.getElementById('micToggleBtn');
-let isSleep=false,workingModel='',micActive=false,isBusy=false,isSpeaking=false,stream=null,ctx=null,analyser=null,timer=null,rec=null,chunks=[],isRec=false,silence=0;
+let isSleep=false,micActive=false,isBusy=false,isSpeaking=false,recog=null;
 
 if(!localStorage.getItem('car_ip'))localStorage.setItem('car_ip',DEF_IP);
-document.getElementById('apiKey').value=localStorage.getItem('groq_key')||'';
 document.getElementById('carIp').value=localStorage.getItem('car_ip');
-document.getElementById('micThresh').value=localStorage.getItem('mic_thresh')||'15';
+document.getElementById('apiKey').value=localStorage.getItem('or_key')||'';
 
 function toggleModal(id){document.getElementById(id).classList.toggle('open')}
-function saveSettings(){localStorage.setItem('groq_key',document.getElementById('apiKey').value.trim());localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);localStorage.setItem('mic_thresh',document.getElementById('micThresh').value.trim()||'15');toggleModal('settingsModal');statusEl.innerText='Сохранено!'}
+function saveSettings(){localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);localStorage.setItem('or_key',document.getElementById('apiKey').value.trim());toggleModal('settingsModal');statusEl.innerText='Сохранено!'}
 function openPhoto(){document.getElementById('carImg').src=(localStorage.getItem('car_ip')||DEF_IP)+'/photo?t='+Date.now();document.getElementById('photoModal').classList.add('open')}
-function setEm(em){isSleep=(em==='sleep');eyeL.className='eye left '+em;eyeR.className='eye right '+em;if(em!=='neutral'&&em!=='sleep')setTimeout(()=>{if(!isSleep&&!isRec){eyeL.className='eye left';eyeR.className='eye right'}},4000)}
+function setEm(em){isSleep=(em==='sleep');eyeL.className='eye left '+em;eyeR.className='eye right '+em;if(em!=='neutral'&&em!=='sleep')setTimeout(()=>{if(!isSleep&&!isBusy){eyeL.className='eye left';eyeR.className='eye right'}},4000)}
 setInterval(()=>{if(eyeL.classList.contains('blink')||isSleep)return;eyeL.classList.add('blink');eyeR.classList.add('blink');setTimeout(()=>{eyeL.classList.remove('blink');eyeR.classList.remove('blink')},150)},4500);
 
-function speak(t){try{window.speechSynthesis.cancel();isSpeaking=true;const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.pitch=1.4;u.rate=1.05;u.onend=()=>{isSpeaking=false;isBusy=false};u.onerror=()=>{isSpeaking=false;isBusy=false};window.speechSynthesis.speak(u)}catch(e){isSpeaking=false;isBusy=false}}
-async function sendAct(a){const ip=localStorage.getItem('car_ip')||DEF_IP;if(a==='sleep')setEm('sleep');if(!ip||a==='none')return;try{fetch(ip+'/action?cmd='+a,{mode:'no-cors'})}catch(e){}}
+function speak(t){
+  try{
+    window.speechSynthesis.cancel();isSpeaking=true;
+    const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.pitch=1.35;u.rate=1.05;
+    u.onend=()=>{isSpeaking=false;isBusy=false;if(micActive)restartRecog()};
+    u.onerror=()=>{isSpeaking=false;isBusy=false;if(micActive)restartRecog()};
+    window.speechSynthesis.speak(u);
+  }catch(e){isSpeaking=false;isBusy=false;if(micActive)restartRecog()}
+}
+
+async function sendAct(a){
+  const ip=localStorage.getItem('car_ip')||DEF_IP;
+  if(a==='sleep')setEm('sleep');
+  if(!ip||a==='none')return;
+  try{fetch(ip+'/action?cmd='+a,{mode:'no-cors'})}catch(e){}
+}
+
 function toggleMic(){if(micActive)stopMic();else startMic()}
-function stopMic(){micActive=false;isRec=false;if(timer)clearInterval(timer);if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close();stream=null;micBtn.innerText='🎙️ Микрофон: ВЫКЛ';micBtn.classList.remove('mic-on');statusEl.innerText='Микрофон выключен'}
 
-async function startMic(){
+function stopMic(){
+  micActive=false;isBusy=false;
+  if(recog)try{recog.abort()}catch(e){}
+  micBtn.innerText='🎙️ Микрофон: ВЫКЛ';micBtn.classList.remove('mic-on');
+  statusEl.innerText='Микрофон выключен';setEm('neutral');
+}
+
+function restartRecog(){
+  if(!micActive||isBusy||isSpeaking)return;
+  try{recog.start()}catch(e){}
+}
+
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){statusEl.innerText='Ваш браузер не поддерживает голосовой ввод (откройте в Chrome)';return}
   if(micActive)return;
-  try{
-    if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
-    if(ctx.state==='suspended')await ctx.resume();
-    const src=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=256;src.connect(analyser);
-    micActive=true;micBtn.innerText='🎙️ Микрофон: ВКЛ';micBtn.classList.add('mic-on');
-    const arr=new Uint8Array(analyser.frequencyBinCount);
-    timer=setInterval(()=>{
-      if(!micActive||isBusy||isSpeaking)return;
-      analyser.getByteFrequencyData(arr);let s=0;for(let i=0;i<arr.length;i++)s+=arr[i];
-      const v=Math.round(s/arr.length),th=Number(localStorage.getItem('mic_thresh')||15);
-      if(!isRec)statusEl.innerText='🎙️ Слушаю (громкость: '+v+' / порог: '+th+')';
-      if(v>th){silence=Date.now();if(!isRec)beginRec()}
-      else if(isRec&&(Date.now()-silence>1100)){isRec=false;if(rec&&rec.state!=='inactive')rec.stop()}
-    },100);
-  }catch(e){statusEl.innerText='Ошибка микрофона: '+e.message}
-}
+  if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
 
-function beginRec(){
-  if(!stream||isRec)return;
-  isRec=true;chunks=[];
-  try{rec=new MediaRecorder(stream)}catch(e){statusEl.innerText='MediaRecorder не поддерживается';isRec=false;return}
-  rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)};
-  rec.onstop=async()=>{if(!micActive)return;const b=new Blob(chunks,{type:rec.mimeType||'audio/webm'});if(b.size>1500){isBusy=true;await whisper(b)}else setEm('neutral')};
-  rec.start();setEm('surprised');statusEl.innerText='🗣️ Слышу голос...';
-}
+  recog=new SR();
+  recog.lang='ru-RU';
+  recog.interimResults=false;
+  recog.maxAlternatives=1;
 
-async function whisper(b){
-  const key=localStorage.getItem('groq_key');if(!key){isBusy=false;statusEl.innerText='Введите ключ Groq в настройках ⚙️';return}
-  statusEl.innerText='Распознаю...';
-  const fd=new FormData();fd.append('file',b,'v.webm');fd.append('model','whisper-large-v3');fd.append('language','ru');
-  try{
-    const r=await fetch('https://'+HOST+'/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd});
-    const d=await r.json();
-    if(d.text&&d.text.trim().length>1){statusEl.innerText='Вы: '+d.text;await ask(d.text)}else{isBusy=false;setEm('neutral')}
-  }catch(e){isBusy=false;statusEl.innerText='Сеть: '+e.message;setEm('angry')}
+  recog.onstart=()=>{
+    micActive=true;
+    micBtn.innerText='🎙️ Микрофон: ВКЛ';micBtn.classList.add('mic-on');
+    if(!isBusy){setEm('surprised');statusEl.innerText='🎙️ Слушаю вас...'}
+  };
+
+  recog.onresult=async(e)=>{
+    const txt=e.results[0][0].transcript;
+    if(txt&&txt.trim().length>0){
+      isBusy=true;
+      statusEl.innerText='Вы: '+txt;
+      await ask(txt);
+    }
+  };
+
+  recog.onerror=(e)=>{
+    if(e.error==='not-allowed'){stopMic();statusEl.innerText='Нет доступа к микрофону'}
+    else if(micActive&&!isBusy&&!isSpeaking)setTimeout(restartRecog,400);
+  };
+
+  recog.onend=()=>{
+    if(micActive&&!isBusy&&!isSpeaking)setTimeout(restartRecog,200);
+  };
+
+  try{recog.start()}catch(e){statusEl.innerText='Ошибка старта: '+e.message}
 }
 
 async function ask(txt){
-  const key=localStorage.getItem('groq_key');statusEl.innerText='Думаю...';
+  statusEl.innerText='Думаю...';
+  const orKey=localStorage.getItem('or_key');
+  const sysPrompt='Ты милый робот-питомец EMO. Отвечай коротко (1-2 предложения) по-русски. Выбери action из списка: "patrol_on","stop","forward","back","left","right","look_around","spin","dance","sleep","none". Верни ТОЛЬКО валидный JSON без markdown: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}';
+
   try{
-    let cands=workingModel?[workingModel]:[];
-    if(!cands.length){
-      const mr=await fetch('https://'+HOST+'/openai/v1/models',{headers:{'Authorization':'Bearer '+key}});
-      const md=await mr.json();
-if(md.data)for(let i=0;i<md.data.length;i++){const id=md.data[i].id,l=id.toLowerCase();if(!l.includes('whisper')&&!l.includes('tts')&&!l.includes('guard')&&!l.includes('playai'))cands.push(id)}
-cands.push('llama-3.3-70b-versatile','llama-3.1-8b-instant');
+    let raw='';
+    if(orKey){
+      const r=await fetch('https://openrouter.ai',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+orKey,'Content-Type':'application/json'},
+        body:JSON.stringify({model:'google/gemini-2.0-flash-exp:free',messages:[{role:'system',content:sysPrompt},{role:'user',content:txt}]})
+      });
+      const d=await r.json();
+      if(d.error)throw new Error(d.error.message);
+      raw=d.choices[0].message.content;
+    }else{
+      const r=await fetch('https://pollinations.ai',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({messages:[{role:'system',content:sysPrompt},{role:'user',content:txt}],model:'openai',jsonMode:true})
+      });
+      raw=await r.text();
+    }
+
+    const jm=raw.match(/{[\s\S]*}/);
+    const res=JSON.parse(jm?jm[0]:raw);
+    statusEl.innerText=res.text;
+    setEm(res.emotion||'neutral');
+    sendAct(res.action||'none');
+    speak(res.text);
+  }catch(e){
+    isBusy=false;
+    statusEl.innerText='Ошибка ИИ: '+e.message;
+    setEm('angry');
+    if(micActive)restartRecog();
+  }
 }
-let err='Нет моделей';
-for(let i=0;i<cands.length;i++){
-const m=cands[i];
-const r=await fetch('https://'+HOST+'/openai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:m,messages:[{role:'system',content:'Ты робот-питомец EMO. Отвечай коротко по-русски. Выбери action: "patrol_on","stop","forward","back","left","right","look_around","spin","dance","sleep","none". Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}'},{role:'user',content:txt}]})});
-const d=await r.json();
-if(d.error){err=m+': '+d.error.message;continue}
-if(d.choices&&d.choices.length){workingModel=m;const raw=d.choices[0].message.content,jm=raw.match(/{[\s\S]*}/),res=JSON.parse(jm?jm[0]:raw);statusEl.innerText=res.text;setEm(res.emotion||'neutral');sendAct(res.action||'none');speak(res.text);return}
-}
-isBusy=false;statusEl.innerText='Groq: '+err;setEm('angry');
-}catch(e){isBusy=false;statusEl.innerText='ИИ: '+e.message;setEm('angry')}
-}
- </script>
+</script>
 </body>
 </html>
