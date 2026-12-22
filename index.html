@@ -309,36 +309,50 @@ statusEl.innerText = 'Ошибка сети (проверь VPN): ' + e.message;
 setEmotion('angry');
 }
 }
-async function askGroq(txt) {
-const key = localStorage.getItem('groq_key') || DEF_KEY;
-statusEl.innerText = 'Думаю...';
-try {
-const r = await fetch('https://' + HOST + '/openai/v1/chat/completions', {
-method: 'POST',
-headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-body: JSON.stringify({
-model: 'llama-3.3-70b-versatile',
-response_format: { type: 'json_object' },
-messages: [
-{
-role: 'system',
-content: 'Ты — робот-питомец EMO на колесах. Отвечай коротко по-русски. Выбери action: "guard_on", "guard_off", "patrol_on", "stop", "forward", "back", "left", "right", "look_around", "spin", "dance", "sleep", "none". Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}'
-},
-{ role: 'user', content: txt }
-]
-})
-});
-const d = await r.json();
-const res = JSON.parse(d.choices.at(0).message.content);
-statusEl.innerText = res.text;
-setEmotion(res.emotion || 'neutral');
-sendAction(res.action || 'none');
-speak(res.text);
-} catch (e) {
-statusEl.innerText = 'Ошибка ИИ: ' + e.message;
-setEmotion('angry');
-}
-}
+ async function askGroq(txt) {
+    const key = localStorage.getItem('groq_key') || DEF_KEY;
+    statusEl.innerText = 'Думаю...';
+    try {
+      const r = await fetch('https://' + HOST + '/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'llama-3.1-8b-instant',
+          messages: [
+            {
+              role: 'system',
+              content: 'Ты — робот-питомец EMO на колесах. Отвечай коротко (1 предложение) по-русски. Выбери action: "guard_on", "guard_off", "patrol_on", "stop", "forward", "back", "left", "right", "look_around", "spin", "dance", "sleep", "none". Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}'
+            },
+            { role: 'user', content: txt }
+          ]
+        })
+      });
+      const d = await r.json();
+      
+      // Выводим точную причину, если Groq вернул ошибку
+      if (d.error) {
+        statusEl.innerText = 'Groq ошибка: ' + d.error.message;
+        setEmotion('angry');
+        return;
+      }
+      if (!d.choices || !d.choices.length) {
+        statusEl.innerText = 'Пустой ответ: ' + JSON.stringify(d);
+        setEmotion('angry');
+        return;
+      }
+
+      const raw = d.choices.at(0).message.content;
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      const res = JSON.parse(jsonMatch ? jsonMatch.at(0) : raw);
+      statusEl.innerText = res.text;
+      setEmotion(res.emotion || 'neutral');
+      sendAction(res.action || 'none');
+      speak(res.text);
+    } catch (e) {
+      statusEl.innerText = 'Ошибка ИИ: ' + e.message;
+      setEmotion('angry');
+    }
+  }
  </script>
 </body>
 </html>
