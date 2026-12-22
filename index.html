@@ -206,7 +206,6 @@
     sendAction(isGuard ? 'guard_off' : 'guard_on');
   }
 
-Используйте код с осторожностью.
 async function sendAction(act) {
 const ip = localStorage.getItem('car_ip') || DEF_IP;
 if (act === 'guard_on') {
@@ -340,6 +339,3 @@ statusEl.innerText = 'Ошибка ИИ: ' + e.message;
 setEmotion('angry');
 }
 }
-</script>
-</body>
-</html>
