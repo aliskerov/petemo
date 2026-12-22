@@ -129,7 +129,6 @@ async function ask(txt){
     if(!cands.length){
       const mr=await fetch('https://'+HOST+'/openai/v1/models',{headers:{'Authorization':'Bearer '+key}});
       const md=await mr.json();
-Используйте код с осторожностью.
 if(md.data)for(let i=0;i<md.data.length;i++){const id=md.data.at(i).id,l=id.toLowerCase();if(!l.includes('whisper')&&!l.includes('tts')&&!l.includes('guard')&&!l.includes('playai'))cands.push(id)}
 cands.push('llama-3.3-70b-versatile','llama-3.1-8b-instant');
 }
