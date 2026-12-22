@@ -309,15 +309,38 @@ statusEl.innerText = 'Ошибка сети (проверь VPN): ' + e.message;
 setEmotion('angry');
 }
 }
- async function askGroq(txt) {
+let activeModel = '';
+
+  async function getWorkingModel(key) {
+    if (activeModel) return activeModel;
+    const r = await fetch('https://' + HOST + '/openai/v1/models', {
+      headers: { 'Authorization': 'Bearer ' + key }
+    });
+    const d = await r.json();
+    if (d.data && d.data.length) {
+      // Ищем любую доступную текстовую модель (исключая whisper и guard/tts)
+      const chatModels = d.data.filter(m => {
+        const id = m.id.toLowerCase();
+        return !id.includes('whisper') && !id.includes('tts') && !id.includes('guard') && !id.includes('safeguard');
+      });
+      if (chatModels.length) {
+        activeModel = chatModels.at(0).id;
+        return activeModel;
+      }
+    }
+    return 'llama-3.3-70b-versatile';
+  }
+
+  async function askGroq(txt) {
     const key = localStorage.getItem('groq_key') || DEF_KEY;
     statusEl.innerText = 'Думаю...';
     try {
+      const modelId = await getWorkingModel(key);
       const r = await fetch('https://' + HOST + '/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
+          model: modelId,
           messages: [
             {
               role: 'system',
@@ -329,14 +352,9 @@ setEmotion('angry');
       });
       const d = await r.json();
       
-      // Выводим точную причину, если Groq вернул ошибку
       if (d.error) {
-        statusEl.innerText = 'Groq ошибка: ' + d.error.message;
-        setEmotion('angry');
-        return;
-      }
-      if (!d.choices || !d.choices.length) {
-        statusEl.innerText = 'Пустой ответ: ' + JSON.stringify(d);
+        activeModel = ''; // Сбрасываем кэш модели при ошибке
+        statusEl.innerText = 'Groq (' + modelId + '): ' + d.error.message;
         setEmotion('angry');
         return;
       }
