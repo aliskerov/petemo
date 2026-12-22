@@ -2,37 +2,33 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#05080f">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>EMO AI Pet</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body { background: #05080f; color: #00f0ff; font-family: sans-serif; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
-  .face { display: flex; gap: 12vw; align-items: center; justify-content: center; width: 100%; height: 62vh; cursor: pointer; }
-  .eye { width: 25vw; height: 29vw; max-width: 175px; max-height: 205px; background: #00f0ff; border-radius: 35px; box-shadow: 0 0 35px rgba(0,240,255,0.7), inset 0 0 15px #fff; transition: all 0.25s ease; }
-  .eye.blink { transform: scaleY(0.05); }
-  .eye.sleep { transform: scaleY(0.06); background: #007788; box-shadow: none; }
-  .eye.happy { height: 15vw; max-height: 100px; border-radius: 100px 100px 20px 20px; transform: translateY(-15px); }
-  .eye.angry { background: #ff2a55; box-shadow: 0 0 35px rgba(255,42,85,0.8); height: 20vw; max-height: 140px; }
-  .eye.angry.left { transform: rotate(18deg); border-radius: 10px 45px 30px 30px; }
-  .eye.angry.right { transform: rotate(-18deg); border-radius: 45px 10px 30px 30px; }
-  .eye.surprised { border-radius: 50%; transform: scale(1.15); background: #ffe600; box-shadow: 0 0 35px rgba(255,230,0,0.8); }
-  .eye.love { background: #ff4dd2; box-shadow: 0 0 35px rgba(255,77,210,0.8); transform: scale(1.1); }
-  .status-bar { position: absolute; bottom: 18px; width: 92%; text-align: center; font-size: 16px; color: #00f0ff; }
-  .top-bar { position: absolute; top: 12px; right: 12px; left: 12px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
-  .btn-group { display: flex; gap: 8px; }
-  .btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(0,240,255,0.4); color: #00f0ff; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
-  .btn.mic-on { background: rgba(0,255,136,0.25); border-color: #00ff88; color: #00ff88; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(5,8,15,0.97); padding: 20px; flex-direction: column; gap: 12px; z-index: 20; align-items: center; overflow-y: auto; }
-  .modal.open { display: flex; }
-  .modal-content { width: 100%; max-width: 550px; display: flex; flex-direction: column; gap: 12px; margin: auto 0; }
-  .modal h3 { color: #00f0ff; font-size: 20px; }
-  .modal label { font-size: 13px; color: #94a3b8; margin-bottom: -8px; }
-  .modal input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #00f0ff; background: #0d1322; color: #fff; font-size: 15px; }
-  .modal button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #00f0ff; color: #05080f; font-weight: bold; font-size: 16px; margin-top: 6px; }
-  .help-card { background: #0d1322; border: 1px solid rgba(0,240,255,0.25); border-radius: 10px; padding: 12px; text-align: left; color: #e2e8f0; font-size: 14px; line-height: 1.5; }
-  .help-card b { color: #00f0ff; }
-  #carImg { max-width: 90vw; max-height: 55vh; border: 2px solid #00f0ff; border-radius: 10px; margin: 0 auto; }
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:#05080f;color:#00f0ff;font-family:sans-serif;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
+  .face{display:flex;gap:12vw;align-items:center;justify-content:center;width:100%;height:62vh;cursor:pointer}
+  .eye{width:25vw;height:29vw;max-width:175px;max-height:205px;background:#00f0ff;border-radius:35px;box-shadow:0 0 35px rgba(0,240,255,.7),inset 0 0 15px #fff;transition:all .25s ease}
+  .eye.blink{transform:scaleY(.05)}
+  .eye.sleep{transform:scaleY(.06);background:#007788;box-shadow:none}
+  .eye.happy{height:15vw;max-height:100px;border-radius:100px 100px 20px 20px;transform:translateY(-15px)}
+  .eye.angry{background:#ff2a55;box-shadow:0 0 35px rgba(255,42,85,.8);height:20vw;max-height:140px}
+  .eye.angry.left{transform:rotate(18deg);border-radius:10px 45px 30px 30px}
+  .eye.angry.right{transform:rotate(-18deg);border-radius:45px 10px 30px 30px}
+  .eye.surprised{border-radius:50%;transform:scale(1.15);background:#ffe600;box-shadow:0 0 35px rgba(255,230,0,.8)}
+  .eye.love{background:#ff4dd2;box-shadow:0 0 35px rgba(255,77,210,.8);transform:scale(1.1)}
+  .status-bar{position:absolute;bottom:18px;width:92%;text-align:center;font-size:16px;color:#00f0ff}
+  .top-bar{position:absolute;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+  .btn-group{display:flex;gap:8px}
+  .btn{background:rgba(255,255,255,.1);border:1px solid rgba(0,240,255,.4);color:#00f0ff;padding:8px 12px;border-radius:10px;font-size:13px}
+  .btn.mic-on{background:rgba(0,255,136,.25);border-color:#00ff88;color:#00ff88}
+  .modal{display:none;position:fixed;inset:0;background:rgba(5,8,15,.97);padding:20px;flex-direction:column;gap:12px;z-index:20;align-items:center;overflow-y:auto}
+  .modal.open{display:flex}
+  .modal-content{width:100%;max-width:550px;display:flex;flex-direction:column;gap:12px;margin:auto 0}
+  .modal input{width:100%;padding:12px;border-radius:8px;border:1px solid #00f0ff;background:#0d1322;color:#fff;font-size:15px}
+  .modal button{width:100%;padding:12px;border-radius:8px;border:none;background:#00f0ff;color:#05080f;font-weight:700;font-size:16px;margin-top:6px}
+  .help-card{background:#0d1322;border:1px solid rgba(0,240,255,.25);border-radius:10px;padding:12px;text-align:left;color:#e2e8f0;font-size:14px;line-height:1.5}
+  #carImg{max-width:90vw;max-height:55vh;border:2px solid #00f0ff;border-radius:10px;margin:0 auto}
 </style>
 </head>
 <body>
@@ -44,217 +40,114 @@
       <button class="btn" onclick="toggleModal('settingsModal')">⚙️</button>
     </div>
   </div>
-
   <div class="face" onclick="startContinuousMic()">
     <div class="eye left" id="eyeLeft"></div>
     <div class="eye right" id="eyeRight"></div>
   </div>
-
   <div class="status-bar" id="status">Нажми на глаза, чтобы включить микрофон</div>
-
-  <div class="modal" id="settingsModal">
-    <div class="modal-content">
-      <h3>⚙️ Настройки EMO</h3>
-      <label>Ключ Groq:</label><input type="password" id="apiKey">
-      <label>IP машинки:</label><input type="text" id="carIp">
-      <label>Порог микрофона (по умолчанию 15):</label><input type="number" id="micThresh" value="15">
-      <button onclick="saveSettings()">Сохранить</button>
-      <button style="background:#334155;color:#fff;" onclick="toggleModal('settingsModal')">Закрыть</button>
-    </div>
-  </div>
-
-  <div class="modal" id="helpModal">
-    <div class="modal-content">
-      <h3>❓ Команды питомца</h3>
-      <div class="help-card"><b>🎙️ Постоянный слух:</b> Нажмите на глаза один раз — кнопка станет зеленой. Говорите, и через 1 сек тишины Эмо ответит.</div>
-      <div class="help-card"><b>🚗 Движение:</b> <i>«Вперед»</i>, <i>«Назад»</i>, <i>«Влево»</i>, <i>«Вправо»</i>, <i>«Осмотрись»</i>, <i>«Гуляй»</i>, <i>«Стой»</i>.</div>
-      <div class="help-card"><b>🎭 Трюки:</b> <i>«Станцуй»</i>, <i>«Покружись»</i>, <i>«Иди спать»</i>, вопросы и шутки.</div>
-      <button onclick="toggleModal('helpModal')">Понятно</button>
-    </div>
-  </div>
-
-  <div class="modal" id="photoModal">
-    <div class="modal-content">
-      <h3>Глазами машинки</h3>
-      <img id="carImg" src="" alt="Камера машинки">
-      <button style="background:#334155;color:#fff;" onclick="toggleModal('photoModal')">Закрыть</button>
-    </div>
-  </div>
-
+  <div class="modal" id="settingsModal"><div class="modal-content">
+    <h3>⚙️ Настройки EMO</h3>
+    <input type="password" id="apiKey" placeholder="Ключ Groq">
+    <input type="text" id="carIp" placeholder="IP машинки">
+    <input type="number" id="micThresh" value="15" placeholder="Порог микрофона">
+    <button onclick="saveSettings()">Сохранить</button>
+    <button style="background:#334155;color:#fff" onclick="toggleModal('settingsModal')">Закрыть</button>
+  </div></div>
+  <div class="modal" id="helpModal"><div class="modal-content">
+    <h3>❓ Команды</h3>
+    <div class="help-card"><b>🎙️ Слух:</b> Нажми на глаза один раз. Говори, через 1 сек тишины Эмо ответит.</div>
+    <div class="help-card"><b>🚗 Езда:</b> <i>Вперед, Назад, Влево, Вправо, Осмотрись, Гуляй, Стой</i>.</div>
+    <div class="help-card"><b>🎭 Трюки:</b> <i>Станцуй, Покружись, Иди спать</i>, любые вопросы.</div>
+    <button onclick="toggleModal('helpModal')">Понятно</button>
+  </div></div>
+  <div class="modal" id="photoModal"><div class="modal-content">
+    <h3>Камера</h3>
+    <img id="carImg" src="" alt="Камера">
+    <button style="background:#334155;color:#fff" onclick="toggleModal('photoModal')">Закрыть</button>
+  </div></div>
 <script>
-  const DEF_KEY = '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';
-  const DEF_IP = 'http://192.168.0.95';
-  const HOST = 'api.' + 'groq' + '.com';
+const DEF_KEY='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',DEF_IP='http://192.168.0.95',HOST='api.'+'groq'+'.com';
+const eyeL=document.getElementById('eyeLeft'),eyeR=document.getElementById('eyeRight'),statusEl=document.getElementById('status'),micBtn=document.getElementById('micToggleBtn');
+let isSleep=false,workingModel='',micActive=false,isBusy=false,isSpeaking=false,audioStream=null,audioCtx=null,analyser=null,vadTimer=null,mediaRec=null,chunks=new Array(),isRecording=false,silenceStart=0;
 
-  const eyeL = document.getElementById('eyeLeft'), eyeR = document.getElementById('eyeRight');
-  const statusEl = document.getElementById('status'), micBtn = document.getElementById('micToggleBtn');
+if(!localStorage.getItem('groq_key'))localStorage.setItem('groq_key',DEF_KEY);
+if(!localStorage.getItem('car_ip'))localStorage.setItem('car_ip',DEF_IP);
+document.getElementById('apiKey').value=localStorage.getItem('groq_key');
+document.getElementById('carIp').value=localStorage.getItem('car_ip');
+document.getElementById('micThresh').value=localStorage.getItem('mic_thresh')||'15';
 
-  let isSleep = false, workingModel = '', micActive = false, isBusy = false, isSpeaking = false;
-  let audioStream = null, audioCtx = null, analyser = null, vadTimer = null;
-  let mediaRec = null, chunks = new Array(), isRecording = false, silenceStart = 0;
+function toggleModal(id){document.getElementById(id).classList.toggle('open')}
+function saveSettings(){localStorage.setItem('groq_key',document.getElementById('apiKey').value.trim()||DEF_KEY);localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);localStorage.setItem('mic_thresh',document.getElementById('micThresh').value.trim()||'15');toggleModal('settingsModal');statusEl.innerText='Сохранено!'}
+function openPhotoModal(){document.getElementById('carImg').src=(localStorage.getItem('car_ip')||DEF_IP)+'/photo?t='+Date.now();document.getElementById('photoModal').classList.add('open')}
+function setEmotion(em){isSleep=(em==='sleep');eyeL.className='eye left '+em;eyeR.className='eye right '+em;if(em!=='neutral'&&em!=='sleep')setTimeout(()=>{if(!isSleep&&!isRecording){eyeL.className='eye left';eyeR.className='eye right'}},4000)}
+setInterval(()=>{if(eyeL.classList.contains('blink')||isSleep)return;eyeL.classList.add('blink');eyeR.classList.add('blink');setTimeout(()=>{eyeL.classList.remove('blink');eyeR.classList.remove('blink')},150)},4500);
 
-  if (!localStorage.getItem('groq_key')) localStorage.setItem('groq_key', DEF_KEY);
-  if (!localStorage.getItem('car_ip')) localStorage.setItem('car_ip', DEF_IP);
-  document.getElementById('apiKey').value = localStorage.getItem('groq_key');
-  document.getElementById('carIp').value = localStorage.getItem('car_ip');
-  document.getElementById('micThresh').value = localStorage.getItem('mic_thresh') || '15';
+function speak(t){try{window.speechSynthesis.cancel();isSpeaking=true;const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.pitch=1.4;u.rate=1.05;u.onend=()=>{isSpeaking=false;isBusy=false};u.onerror=()=>{isSpeaking=false;isBusy=false};window.speechSynthesis.speak(u)}catch(e){isSpeaking=false;isBusy=false}}
+async function sendAction(a){const ip=localStorage.getItem('car_ip')||DEF_IP;if(a==='sleep')setEmotion('sleep');if(!ip||a==='none')return;try{fetch(ip+'/action?cmd='+a,{mode:'no-cors'})}catch(e){}}
+function toggleContinuousMic(){if(micActive)stopContinuousMic();else startContinuousMic()}
+function stopContinuousMic(){micActive=false;isRecording=false;if(vadTimer)clearInterval(vadTimer);if(mediaRec&&mediaRec.state!=='inactive')mediaRec.stop();if(audioStream)audioStream.getTracks().forEach(t=>t.stop());if(audioCtx)audioCtx.close();audioStream=null;micBtn.innerText='🎙️ Микрофон: ВЫКЛ';micBtn.classList.remove('mic-on');statusEl.innerText='Микрофон выключен'}
 
-  function toggleModal(id) { document.getElementById(id).classList.toggle('open'); }
-  function saveSettings() {
-    localStorage.setItem('groq_key', document.getElementById('apiKey').value.trim() || DEF_KEY);
-    localStorage.setItem('car_ip', document.getElementById('carIp').value.trim() || DEF_IP);
-    localStorage.setItem('mic_thresh', document.getElementById('micThresh').value.trim() || '15');
-    toggleModal('settingsModal'); statusEl.innerText = 'Настройки сохранены!';
-  }
-  function openPhotoModal() {
-    const ip = localStorage.getItem('car_ip') || DEF_IP;
-    document.getElementById('carImg').src = ip + '/photo?t=' + Date.now();
-    document.getElementById('photoModal').classList.add('open');
-  }
-  function setEmotion(em) {
-    isSleep = (em === 'sleep');
-    eyeL.className = 'eye left ' + em; eyeR.className = 'eye right ' + em;
-    if (em !== 'neutral' && em !== 'sleep') {
-      setTimeout(() => { if (!isSleep && !isRecording) { eyeL.className = 'eye left'; eyeR.className = 'eye right'; } }, 4000);
-    }
-  }
-  setInterval(() => {
-    if (eyeL.classList.contains('blink') || isSleep) return;
-    eyeL.classList.add('blink'); eyeR.classList.add('blink');
-    setTimeout(() => { eyeL.classList.remove('blink'); eyeR.classList.remove('blink'); }, 150);
-  }, 4500);
+async function startContinuousMic(){
+  if(micActive)return;
+  try{
+    if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
+    audioStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const AC=window.AudioContext||window.webkitAudioContext;audioCtx=new AC();
+    if(audioCtx.state==='suspended')await audioCtx.resume();
+    const src=audioCtx.createMediaStreamSource(audioStream);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=256;src.connect(analyser);
+    micActive=true;micBtn.innerText='🎙️ Микрофон: ВКЛ';micBtn.classList.add('mic-on');
+    const arr=new Uint8Array(analyser.frequencyBinCount);
+    vadTimer=setInterval(()=>{
+      if(!micActive||isBusy||isSpeaking)return;
+      analyser.getByteFrequencyData(arr);let s=0;for(let i=0;i<arr.length;i++)s+=arr.at(i);
+      const v=Math.round(s/arr.length),th=Number(localStorage.getItem('mic_thresh')||15);
+      if(!isRecording)statusEl.innerText='🎙️ Слушаю (громкость: '+v+' / порог: '+th+')';
+      if(v>th){silenceStart=Date.now();if(!isRecording)beginClipRecording()}
+      else if(isRecording&&(Date.now()-silenceStart>1100)){isRecording=false;if(mediaRec&&mediaRec.state!=='inactive')mediaRec.stop()}
+    },100);
+  }catch(err){statusEl.innerText='Ошибка: '+err.message}
+}
 
-  function speak(text) {
-    try {
-      window.speechSynthesis.cancel(); isSpeaking = true;
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ru-RU'; u.pitch = 1.4; u.rate = 1.05;
-      u.onend = () => { isSpeaking = false; isBusy = false; };
-      u.onerror = () => { isSpeaking = false; isBusy = false; };
-      window.speechSynthesis.speak(u);
-    } catch (e) { isSpeaking = false; isBusy = false; }
-  }
-  async function sendAction(act) {
-    const ip = localStorage.getItem('car_ip') || DEF_IP;
-    if (act === 'sleep') setEmotion('sleep');
-    if (!ip || act === 'none') return;
-    try { fetch(ip + '/action?cmd=' + act, { mode: 'no-cors' }); } catch (e) {}
-  }
+function beginClipRecording(){
+  if(!audioStream||isRecording)return;
+  isRecording=true;chunks=new Array();mediaRec=new MediaRecorder(audioStream);
+  mediaRec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)};
+  mediaRec.onstop=async()=>{if(!micActive)return;const b=new Blob(chunks,{type:'audio/webm'});if(b.size>1500){isBusy=true;await runWhisper(b)}else setEmotion('neutral')};
+  mediaRec.start();setEmotion('surprised');statusEl.innerText='🗣️ Слышу голос...';
+}
 
-  function toggleContinuousMic() { if (micActive) stopContinuousMic(); else startContinuousMic(); }
-  function stopContinuousMic() {
-    micActive = false; isRecording = false;
-    if (vadTimer) clearInterval(vadTimer);
-    if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
-    if (audioStream) audioStream.getTracks().forEach(t => t.stop());
-    if (audioCtx) audioCtx.close();
-    audioStream = null; micBtn.innerText = '🎙️ Микрофон: ВЫКЛ'; micBtn.classList.remove('mic-on');
-    statusEl.innerText = 'Микрофон выключен';
-  }
-
-  async function startContinuousMic() {
-    if (micActive) return;
-    try {
-      if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
-      audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContextClass();
-      if (audioCtx.state === 'suspended') await audioCtx.resume();
-      const source = audioCtx.createMediaStreamSource(audioStream);
-      analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
-      source.connect(analyser);
-
-      micActive = true; micBtn.innerText = '🎙️ Микрофон: ВКЛ'; micBtn.classList.add('mic-on');
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-      vadTimer = setInterval(() => {
-        if (!micActive || isBusy || isSpeaking) return;
-        analyser.getByteFrequencyData(dataArray);
-        let sum = 0;
+async function runWhisper(b){
+  const key=localStorage.getItem('groq_key')||DEF_KEY;statusEl.innerText='Распознаю...';
+  const fd=new FormData();fd.append('file',b,'voice.webm');fd.append('model','whisper-large-v3');fd.append('language','ru');
+  try{
+    const r=await fetch('https://'+HOST+'/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd});
+    const d=await r.json();
+    if(d.text&&d.text.trim().length>1){statusEl.innerText='Вы: '+d.text;await askGroq(d.text)}
+    else{isBusy=false;setEmotion('neutral')}
 Используйте код с осторожностью.
-for (let i = 0; i < dataArray.length; i++) sum += dataArray.at(i);
-const vol = Math.round(sum / dataArray.length);
-const thresh = Number(localStorage.getItem('mic_thresh') || 15);
-if (!isRecording) statusEl.innerText = '🎙️ Слушаю (громкость: ' + vol + ' / порог: ' + thresh + ')';
-if (vol > thresh) {
-silenceStart = Date.now();
-if (!isRecording) beginClipRecording();
-} else if (isRecording && (Date.now() - silenceStart > 1100)) {
-isRecording = false;
-if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+}catch(e){isBusy=false;statusEl.innerText='Сеть: '+e.message;setEmotion('angry')}
 }
-}, 100);
-} catch (err) { statusEl.innerText = 'Ошибка микрофона: ' + err.message; }
+async function askGroq(txt){
+const key=localStorage.getItem('groq_key')||DEF_KEY;statusEl.innerText='Думаю...';
+try{
+let cands=workingModel?new Array(workingModel):new Array();
+if(!cands.length){
+const mr=await fetch('https://'+HOST+'/openai/v1/models',{headers:{'Authorization':'Bearer '+key}});
+const md=await mr.json();
+if(md.data)for(let i=0;i<md.data.length;i++){const id=md.data.at(i).id,l=id.toLowerCase();if(!l.includes('whisper')&&!l.includes('tts')&&!l.includes('guard')&&!l.includes('playai'))cands.push(id)}
+cands.push('llama-3.3-70b-versatile','llama-3.1-8b-instant');
 }
-function beginClipRecording() {
-if (!audioStream || isRecording) return;
-isRecording = true; chunks = new Array();
-mediaRec = new MediaRecorder(audioStream);
-mediaRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-mediaRec.onstop = async () => {
-if (!micActive) return;
-const blob = new Blob(chunks, { type: 'audio/webm' });
-if (blob.size > 1500) { isBusy = true; await runWhisper(blob); }
-else setEmotion('neutral');
-};
-mediaRec.start(); setEmotion('surprised'); statusEl.innerText = '🗣️ Слышу голос...';
+let lastErr='Нет моделей';
+for(let i=0;i<cands.length;i++){
+const mId=cands.at(i);
+const r=await fetch('https://'+HOST+'/openai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:mId,messages:[{role:'system',content:'Ты робот-питомец EMO. Отвечай коротко по-русски. Выбери action: "patrol_on","stop","forward","back","left","right","look_around","spin","dance","sleep","none". Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}'},{role:'user',content:txt}]})});
+const d=await r.json();
+if(d.error){lastErr=mId+': '+d.error.message;continue}
+if(d.choices&&d.choices.length){workingModel=mId;const raw=d.choices.at(0).message.content,jm=raw.match(/{[\s\S]*}/),res=JSON.parse(jm?jm.at(0):raw);statusEl.innerText=res.text;setEmotion(res.emotion||'neutral');sendAction(res.action||'none');speak(res.text);return}
 }
-async function runWhisper(blob) {
-const key = localStorage.getItem('groq_key') || DEF_KEY;
-statusEl.innerText = 'Распознаю...';
-const fd = new FormData();
-fd.append('file', blob, 'voice.webm'); fd.append('model', 'whisper-large-v3'); fd.append('language', 'ru');
-try {
-const r = await fetch('https://' + HOST + '/openai/v1/audio/transcriptions', {
-method: 'POST', headers: { 'Authorization': 'Bearer ' + key }, body: fd
-});
-const d = await r.json();
-if (d.text && d.text.trim().length > 1) { statusEl.innerText = 'Вы: ' + d.text; await askGroq(d.text); }
-else { isBusy = false; setEmotion('neutral'); }
-} catch (e) { isBusy = false; statusEl.innerText = 'Ошибка сети: ' + e.message; setEmotion('angry'); }
-}
-async function askGroq(txt) {
-const key = localStorage.getItem('groq_key') || DEF_KEY;
-statusEl.innerText = 'Думаю...';
-try {
-let candidates = workingModel ? new Array(workingModel) : new Array();
-if (!candidates.length) {
-const mr = await fetch('https://' + HOST + '/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + key } });
-const md = await mr.json();
-if (md.data && md.data.length) {
-for (let i = 0; i < md.data.length; i++) {
-const id = md.data.at(i).id, low = id.toLowerCase();
-if (!low.includes('whisper') && !low.includes('tts') && !low.includes('guard') && !low.includes('playai')) candidates.push(id);
-}
-}
-candidates.push('llama-3.3-70b-versatile', 'llama-3.1-8b-instant');
-}
-let lastErr = 'Нет моделей';
-for (let i = 0; i < candidates.length; i++) {
-const modelId = candidates.at(i);
-const r = await fetch('https://' + HOST + '/openai/v1/chat/completions', {
-method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-body: JSON.stringify({
-model: modelId,
-messages: [
-{ role: 'system', content: 'Ты — милый робот-питомец EMO на колесах. Отвечай коротко (1 предложение) по-русски. Выбери action: "patrol_on" (гулять), "stop" (стой), "forward" (вперед), "back" (назад), "left" (влево), "right" (вправо), "look_around" (осмотрись), "spin" (покружись), "dance" (станцуй), "sleep" (спать), "none" (разговор). Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}' },
-{ role: 'user', content: txt }
-]
-})
-});
-const d = await r.json();
-if (d.error) { lastErr = modelId + ': ' + d.error.message; continue; }
-if (d.choices && d.choices.length) {
-workingModel = modelId;
-const raw = d.choices.at(0).message.content;
-const jsonMatch = raw.match(/{[\s\S]*}/);
-const res = JSON.parse(jsonMatch ? jsonMatch.at(0) : raw);
-statusEl.innerText = res.text; setEmotion(res.emotion || 'neutral');
-sendAction(res.action || 'none'); speak(res.text); return;
-}
-}
-isBusy = false; statusEl.innerText = 'Groq: ' + lastErr; setEmotion('angry');
-} catch (e) { isBusy = false; statusEl.innerText = 'Ошибка ИИ: ' + e.message; setEmotion('angry'); }
+isBusy=false;statusEl.innerText='Groq: '+lastErr;setEmotion('angry');
+}catch(e){isBusy=false;statusEl.innerText='ИИ: '+e.message;setEmotion('angry')}
 }
  </script>
 </body>
