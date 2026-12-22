@@ -309,72 +309,23 @@ statusEl.innerText = 'Ошибка сети (проверь VPN): ' + e.message;
 setEmotion('angry');
 }
 }
-let workingModel = '';
-
-  async function askGroq(txt) {
-    const key = localStorage.getItem('groq_key') || DEF_KEY;
+ async function askGroq(txt) {
     statusEl.innerText = 'Думаю...';
     try {
-      let candidates = workingModel ? new Array(workingModel) : new Array();
-
-      if (!candidates.length) {
-        const mr = await fetch('https://' + HOST + '/openai/v1/models', {
-          headers: { 'Authorization': 'Bearer ' + key }
-        });
-        const md = await mr.json();
-        if (md.data && md.data.length) {
-          for (let i = 0; i < md.data.length; i++) {
-            const id = md.data.at(i).id;
-            const low = id.toLowerCase();
-            if (!low.includes('whisper') && !low.includes('tts') && !low.includes('guard') && !low.includes('playai')) {
-              candidates.push(id);
-            }
-          }
-        }
-        candidates.push('llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it');
-      }
-
-      let lastErr = 'Нет доступных моделей';
-      for (let i = 0; i < candidates.length; i++) {
-        const modelId = candidates.at(i);
-        const r = await fetch('https://' + HOST + '/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: modelId,
-            messages: [
-              {
-                role: 'system',
-                content: 'Ты — робот-питомец EMO на колесах. Отвечай коротко (1 предложение) по-русски. Выбери action: "guard_on", "guard_off", "patrol_on", "stop", "forward", "back", "left", "right", "look_around", "spin", "dance", "sleep", "none". Верни ТОЛЬКО JSON: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}'
-              },
-              { role: 'user', content: txt }
-            ]
-          })
-        });
-        const d = await r.json();
-
-        if (d.error) {
-          lastErr = modelId + ': ' + d.error.message;
-          continue; // Пробуем следующую модель из списка!
-        }
-
-        if (d.choices && d.choices.length) {
-          workingModel = modelId; // Запоминаем рабочую модель
-          const raw = d.choices.at(0).message.content;
-          const jsonMatch = raw.match(/\{[\s\S]*\}/);
-          const res = JSON.parse(jsonMatch ? jsonMatch.at(0) : raw);
-          statusEl.innerText = res.text;
-          setEmotion(res.emotion || 'neutral');
-          sendAction(res.action || 'none');
-          speak(res.text);
-          return;
-        }
-      }
-
-      statusEl.innerText = 'Groq: ' + lastErr;
-      setEmotion('angry');
+      const prompt = 'Ты — настольный робот-питомец EMO на колесах. Отвечай коротко (1 предложение) по-русски. Выбери action: "guard_on", "guard_off", "patrol_on", "stop", "forward", "back", "left", "right", "look_around", "spin", "dance", "sleep", "none". Верни ТОЛЬКО JSON без markdown: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}. Запрос пользователя: ' + txt;
+      
+      const r = await fetch('https://pollinations.ai' + encodeURIComponent(prompt));
+      const raw = await r.text();
+      
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      const res = JSON.parse(jsonMatch ? jsonMatch.at(0) : raw);
+      
+      statusEl.innerText = res.text;
+      setEmotion(res.emotion || 'neutral');
+      sendAction(res.action || 'none');
+      speak(res.text);
     } catch (e) {
-      statusEl.innerText = 'Ошибка ИИ: ' + e.message;
+      statusEl.innerText = 'Ошибка ответа: ' + e.message;
       setEmotion('angry');
     }
   }
