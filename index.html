@@ -268,7 +268,7 @@ return;
 try {
 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 mediaRec = new MediaRecorder(stream);
-chunks = [];
+chunks = new Array();
 mediaRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
 mediaRec.onstop = async () => {
 stream.getTracks().forEach(t => t.stop());
