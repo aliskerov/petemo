@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EMO AI Pet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{background:#020408;color:#00f0ff;font-family:sans-serif;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(rgba(0,240,255,0.06) 1px,transparent 0);background-size:4px 4px;pointer-events:none;z-index:2}
+
+.face-wrap{display:flex;align-items:center;justify-content:center;width:100%;height:68vh;cursor:pointer;position:relative;z-index:1}
+.face{display:flex;gap:11vw;align-items:center;justify-content:center;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+
+.eye{
+  position:relative;
+  width:26vw;height:31vw;max-width:185px;max-height:220px;
+  background:linear-gradient(180deg,#4df7ff 0%,#00d8ff 65%,#0099cc 100%);
+  border-radius:42px;
+  box-shadow:0 0 40px rgba(0,235,255,.65),0 0 80px rgba(0,180,255,.25),inset 0 4px 14px rgba(255,255,255,.75);
+  transition:all .24s cubic-bezier(.34,1.56,.64,1);
+  overflow:hidden;
+}
+
+.eye::before{
+  content:"";position:absolute;top:14%;left:18%;width:24%;height:20%;
+  background:rgba(255,255,255,.85);border-radius:50%;filter:blur(1px);
+  transition:all .24s ease;
+}
+.eye::after{
+  content:"";position:absolute;top:38%;left:15%;width:11%;height:9%;
+  background:rgba(255,255,255,.6);border-radius:50%;
+  transition:all .24s ease;
+}
+
+.eye.blink{transform:scaleY(.04) scaleX(1.08);border-radius:20px}
+.eye.blink::before,.eye.blink::after{opacity:0}
+
+.eye.sleep{
+  height:14px;max-height:14px;border-radius:10px;
+  background:#006677;box-shadow:0 0 15px rgba(0,150,180,.3);
+  transform:translateY(25px);
+}
+.eye.sleep::before,.eye.sleep::after{opacity:0}
+
+.eye.happy{
+  height:18vw;max-height:125px;
+  border-radius:110px 110px 28px 28px;
+  transform:translateY(-12px) scaleX(1.06);
+  background:linear-gradient(180deg,#66ffff 0%,#00e5ff 100%);
+}
+.eye.happy::after{opacity:0}
+
+.eye.angry{
+  background:linear-gradient(180deg,#ff5577 0%,#ff1a40 80%);
+  box-shadow:0 0 40px rgba(255,30,70,.8),inset 0 3px 10px rgba(255,200,200,.6);
+  height:21vw;max-height:150px;
+}
+.eye.angry.left{transform:rotate(16deg) translateY(5px);border-radius:14px 48px 34px 34px}
+.eye.angry.right{transform:rotate(-16deg) translateY(5px);border-radius:48px 14px 34px 34px}
+
+.eye.surprised{
+  border-radius:50%;transform:scale(1.14);
+  background:radial-gradient(circle at 35% 30%,#fff599 0%,#ffd000 70%,#e69900 100%);
+  box-shadow:0 0 45px rgba(255,215,0,.85),inset 0 4px 15px #fff;
+}
+
+.eye.love{
+  background:transparent !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+  overflow:visible !important;
+  transform:scale(1.08);
+  filter:drop-shadow(0 0 22px rgba(255,60,180,.85));
+}
+.eye.love::before,.eye.love::after{
+  content:"";position:absolute;top:12%;width:52%;height:80%;
+  background:linear-gradient(180deg,#ff80df 0%,#ff2a9d 100%);
+  border-radius:50px 50px 0 0;opacity:1 !important;filter:none !important;
+}
+.eye.love::before{left:50%;transform:rotate(-45deg);transform-origin:0 100%}
+.eye.love::after{left:0;transform:rotate(45deg);transform-origin:100% 100%}
+
+/* Анимация во время разговора (глаза слегка пульсируют в такт голосу EMO) */
+.eye.talking{animation:talkPulse .28s infinite alternate ease-in-out}
+@keyframes talkPulse{from{transform:scaleY(1) scaleX(1)}to{transform:scaleY(1.06) scaleX(.97)}}
+
+.zzz{display:none;position:absolute;top:18%;right:18%;font-size:28px;font-weight:700;color:#00aacc;opacity:.8;animation:floatZ 2.5s infinite ease-in-out}
+.zzz.show{display:block}
+@keyframes floatZ{0%,100%{transform:translateY(0) scale(.9);opacity:.4}50%{transform:translateY(-14px) scale(1.1);opacity:1}}
+
+.status-bar{position:absolute;bottom:18px;width:92%;text-align:center;font-size:16px;color:#00f0ff;line-height:1.4;z-index:5;text-shadow:0 0 10px rgba(0,240,255,.4)}
+.top-bar{position:absolute;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:center;z-index:10;gap:6px}
+.btn-group{display:flex;gap:6px}
+.btn{background:rgba(10,20,35,.75);border:1px solid rgba(0,240,255,.4);color:#00f0ff;padding:8px 10px;border-radius:10px;font-size:13px;cursor:pointer;backdrop-filter:blur(4px)}
+.btn.mic-on{background:rgba(0,255,136,.22);border-color:#00ff88;color:#00ff88}
+.btn.light-on{background:rgba(255,230,0,.22);border-color:#ffe600;color:#ffe600}
+.modal{display:none;position:fixed;inset:0;background:rgba(2,4,8,.97);padding:20px;flex-direction:column;gap:12px;z-index:20;align-items:center;overflow-y:auto}
+.modal.open{display:flex}.modal-content{width:100%;max-width:550px;display:flex;flex-direction:column;gap:10px;margin:auto 0}
+.modal label{font-size:13px;color:#94a3b8;text-align:left;margin-top:4px}
+.modal input[type="text"],.modal input[type="password"]{width:100%;padding:11px;border-radius:8px;border:1px solid #00f0ff;background:#0d1322;color:#fff;font-size:15px}
+.check-row{display:flex;align-items:center;gap:10px;background:#0d1322;padding:10px;border-radius:8px;border:1px solid rgba(0,240,255,.3);font-size:14px;color:#e2e8f0}
+.modal button{width:100%;padding:12px;border-radius:8px;border:none;background:#00f0ff;color:#05080f;font-weight:700;font-size:16px;margin-top:4px;cursor:pointer}
+.help-card{background:#0d1322;border:1px solid rgba(0,240,255,.25);border-radius:10px;padding:11px;text-align:left;color:#e2e8f0;font-size:13px;line-height:1.5}
+#carImg{max-width:90vw;max-height:55vh;border:2px solid #00f0ff;border-radius:10px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <button class="btn" id="micToggleBtn" onclick="toggleMic()">🎙️ Микрофон: ВЫКЛ</button>
+  <div class="btn-group">
+    <button class="btn" onclick="testVoice()" title="Проверка голоса EMO">🔊</button>
+    <button class="btn" id="lightBtn" onclick="toggleLight()">🔦</button>
+    <button class="btn" onclick="openPhoto()">📸</button>
+    <button class="btn" onclick="toggleModal('helpModal')">❓</button>
+    <button class="btn" onclick="toggleModal('settingsModal')">⚙️</button>
+  </div>
+</div>
+
+<div class="face-wrap" onclick="onFaceTap()">
+  <div class="zzz" id="zzzSign">Zzz...</div>
+  <div class="face" id="faceBox">
+    <div class="eye left" id="eyeLeft"></div>
+    <div class="eye right" id="eyeRight"></div>
+  </div>
+</div>
+<div class="status-bar" id="status">Нажми на глаза EMO, чтобы включить голос и слух</div>
+
+<div class="modal" id="settingsModal"><div class="modal-content">
+  <h3>⚙️ Настройки EMO</h3>
+  <label>Имя питомца (можно задать голосом: «Тебя зовут ...»)</label>
+  <input type="text" id="petNameInput" placeholder="Эмо">
+  <label>Имя хозяина (можно задать голосом: «Меня зовут ...»)</label>
+  <input type="text" id="ownerNameInput" placeholder="Хозяин">
+  <label class="check-row"><input type="checkbox" id="sfxEnabledInput"> Фирменные звуки и писки EMO (Web Audio)</label>
+  <label class="check-row"><input type="checkbox" id="carEnabledInput"> Подключаться к машинке по Wi-Fi</label>
+  <label>IP машинки (прямой Wi-Fi ESP32: http://192.168.4.1)</label>
+  <input type="text" id="carIp" placeholder="http://192.168.4.1">
+  <label>Ключ OpenRouter (для нейросети, необязательно)</label>
+  <input type="password" id="apiKey" placeholder="sk-or-...">
+  <label>Модель OpenRouter</label>
+  <input type="text" id="orModel" placeholder="openrouter/free">
+  <button onclick="saveSettings()">Сохранить</button>
+  <button style="background:#334155;color:#fff" onclick="toggleModal('settingsModal')">Закрыть</button>
+</div></div>
+
+<div class="modal" id="helpModal"><div class="modal-content">
+  <h3>❓ Голосовые команды</h3>
+  <div class="help-card"><b>🧠 Память имён:</b> <i>«Меня зовут Саша»</i>, <i>«Тебя зовут Барсик»</i>, <i>«Кто твой хозяин»</i>, <i>«Как тебя зовут»</i>.</div>
+  <div class="help-card"><b>💬 Общение:</b> <i>«Привет»</i>, <i>«Как дела»</i>, <i>«Молодец / Спасибо»</i>, <i>«Расскажи шутку»</i>, <i>«Фас / Охрана»</i>.</div>
+  <div class="help-card"><b>🚗 Движение и дистанция:</b> <i>«Вперёд»</i>, <i>«Назад»</i>, <i>«Влево»</i>, <i>«Вправо»</i>, <i>«Развернись влево/вправо»</i>, <i>«Проедь 2 метра»</i>, <i>«50 сантиметров назад»</i>, <i>«Стой»</i>.</div>
+  <div class="help-card"><b>🤖 Автопилот и свет:</b> <i>«Гуляй»</i>, <i>«По линии»</i>, <i>«Станцуй»</i>, <i>«Покружись»</i>, <i>«Осмотрись»</i>, <i>«Посмотри вверх/вниз»</i>, <i>«Включи/выключи свет»</i>, <i>«Спать»</i>.</div>
+  <button onclick="toggleModal('helpModal')">Понятно</button>
+</div></div>
+
+<div class="modal" id="photoModal"><div class="modal-content">
+  <h3>Камера</h3>
+  <img id="carImg" src="" alt="Камера">
+  <button style="background:#334155;color:#fff" onclick="toggleModal('photoModal')">Закрыть</button>
+</div></div>
+
+<script>
+const DEF_IP='http://192.168.4.1';
+const DEF_MODEL='openrouter/free';
+const OR_URL='https://openrouter.ai/api/v1/chat/completions';
+const POLL_URL='https://text.pollinations.ai/';
+
+const faceBox=document.getElementById('faceBox');
+const eyeL=document.getElementById('eyeLeft');
+const eyeR=document.getElementById('eyeRight');
+const zzzSign=document.getElementById('zzzSign');
+const statusEl=document.getElementById('status');
+const micBtn=document.getElementById('micToggleBtn');
+const lightBtn=document.getElementById('lightBtn');
+
+let isSleep=false,micActive=false,isBusy=false,isSpeaking=false,lightOn=false,recog=null,audioUnlocked=false;
+let ruVoice=null;
+let audioCtx=null;
+
+// Синтезатор фирменных робо-звуков и интонаций EMO (Web Audio API)
+function playEmoSound(type){
+  if(localStorage.getItem('sfx_enabled')==='false')return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!audioCtx)audioCtx=new AC();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+
+    const now=audioCtx.currentTime;
+    const playTone=(freqStart,freqEnd,startTime,dur,wave='sine',vol=0.14)=>{
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.type=wave;
+      osc.frequency.setValueAtTime(freqStart,startTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40,freqEnd),startTime+dur);
+      gain.gain.setValueAtTime(0.001,startTime);
+      gain.gain.linearRampToValueAtTime(vol,startTime+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,startTime+dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime+dur+0.02);
+    };
+
+    if(type==='listen'){
+      // Милый двойной бип "Я слушаю!"
+      playTone(680,980,now,0.09,'sine',0.13);
+      playTone(980,1320,now+0.10,0.11,'sine',0.13);
+    }else if(type==='happy'||type==='love'){
+      // Радостная трель EMO (восходящие ноты)
+      playTone(620,880,now,0.08,'triangle',0.14);
+      playTone(880,1180,now+0.09,0.08,'triangle',0.14);
+      playTone(1180,1560,now+0.18,0.14,'sine',0.15);
+    }else if(type==='surprised'){
+      // Удивлённый свист вверх
+      playTone(520,1480,now,0.22,'sine',0.14);
+    }else if(type==='angry'){
+      // Ворчание EMO вниз
+      playTone(340,160,now,0.16,'sawtooth',0.10);
+      playTone(280,130,now+0.18,0.18,'sawtooth',0.10);
+    }else if(type==='sleep'){
+      // Сонный выдох вниз
+      playTone(640,320,now,0.28,'sine',0.10);
+      playTone(420,210,now+0.30,0.35,'sine',0.08);
+    }else{
+      // Короткий робо-клик перед фразой
+      playTone(760,1040,now,0.09,'sine',0.11);
+    }
+  }catch(e){}
+}
+
+function loadVoices(){
+  if(!('speechSynthesis' in window))return;
+  const list=window.speechSynthesis.getVoices();
+  const ruList=list.filter(v=>v.lang&&v.lang.toLowerCase().includes('ru'));
+  // Выбираем более звонкий/женский или детский голос, если доступен
+  ruVoice=ruList.find(v=>/milena|irina|alena|elena|tatyana|female|google/i.test(v.name))||ruList[0]||null;
+}
+if('speechSynthesis' in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged=loadVoices;
+}
+
+if(!localStorage.getItem('car_ip'))localStorage.setItem('car_ip',DEF_IP);
+if(!localStorage.getItem('pet_name'))localStorage.setItem('pet_name','Эмо');
+if(!localStorage.getItem('owner_name'))localStorage.setItem('owner_name','Хозяин');
+if(localStorage.getItem('car_enabled')===null)localStorage.setItem('car_enabled','true');
+if(localStorage.getItem('sfx_enabled')===null)localStorage.setItem('sfx_enabled','true');
+
+function syncInputs(){
+  document.getElementById('petNameInput').value=localStorage.getItem('pet_name')||'Эмо';
+  document.getElementById('ownerNameInput').value=localStorage.getItem('owner_name')||'Хозяин';
+  document.getElementById('sfxEnabledInput').checked=(localStorage.getItem('sfx_enabled')!=='false');
+  document.getElementById('carEnabledInput').checked=(localStorage.getItem('car_enabled')!=='false');
+  document.getElementById('carIp').value=localStorage.getItem('car_ip')||DEF_IP;
+  document.getElementById('apiKey').value=localStorage.getItem('or_key')||'';
+  document.getElementById('orModel').value=localStorage.getItem('or_model')||DEF_MODEL;
+}
+syncInputs();
+
+function toggleModal(id){
+  syncInputs();
+  document.getElementById(id).classList.toggle('open');
+}
+
+function saveSettings(){
+  localStorage.setItem('pet_name',document.getElementById('petNameInput').value.trim()||'Эмо');
+  localStorage.setItem('owner_name',document.getElementById('ownerNameInput').value.trim()||'Хозяин');
+  localStorage.setItem('sfx_enabled',document.getElementById('sfxEnabledInput').checked?'true':'false');
+  localStorage.setItem('car_enabled',document.getElementById('carEnabledInput').checked?'true':'false');
+  localStorage.setItem('car_ip',document.getElementById('carIp').value.trim()||DEF_IP);
+  localStorage.setItem('or_key',document.getElementById('apiKey').value.trim());
+  localStorage.setItem('or_model',document.getElementById('orModel').value.trim()||DEF_MODEL);
+  toggleModal('settingsModal');
+  statusEl.innerText='Настройки сохранены!';
+}
+
+function openPhoto(){
+  if(localStorage.getItem('car_enabled')==='false'){
+    statusEl.innerText='Режим без машинки (включите в ⚙️ для камеры)';
+    return;
+  }
+  document.getElementById('carImg').src=(localStorage.getItem('car_ip')||DEF_IP)+'/photo?t='+Date.now();
+  document.getElementById('photoModal').classList.add('open');
+}
+
+function lookAt(x,y){
+  faceBox.style.transform='translate('+x+'px,'+y+'px)';
+}
+
+function setTalking(active){
+  eyeL.classList.toggle('talking',active);
+  eyeR.classList.toggle('talking',active);
+}
+
+function setEm(em){
+  isSleep=(em==='sleep');
+  zzzSign.classList.toggle('show',isSleep);
+  eyeL.className='eye left '+em+(isSpeaking?' talking':'');
+  eyeR.className='eye right '+em+(isSpeaking?' talking':'');
+  if(em==='neutral'||em==='sleep')lookAt(0,0);
+  if(em!=='neutral'&&em!=='sleep'){
+    setTimeout(()=>{if(!isSleep&&!isBusy){eyeL.className='eye left';eyeR.className='eye right';lookAt(0,0)}},4200);
+  }
+}
+
+setInterval(()=>{
+  if(eyeL.classList.contains('blink')||isSleep)return;
+  eyeL.classList.add('blink');eyeR.classList.add('blink');
+  setTimeout(()=>{
+    eyeL.classList.remove('blink');eyeR.classList.remove('blink');
+    if(Math.random()<0.3){
+      setTimeout(()=>{
+        if(isSleep)return;
+        eyeL.classList.add('blink');eyeR.classList.add('blink');
+        setTimeout(()=>{eyeL.classList.remove('blink');eyeR.classList.remove('blink')},120);
+      },180);
+    }
+  },130);
+},4000);
+
+setInterval(()=>{
+  if(isSleep||isBusy||isSpeaking)return;
+  const rx=Math.round((Math.random()-0.5)*36);
+  const ry=Math.round((Math.random()-0.5)*18);
+  lookAt(rx,ry);
+  setTimeout(()=>{if(!isSleep&&!isBusy)lookAt(0,0)},1800);
+},5500);
+
+function unlockAudio(){
+  if(!audioUnlocked){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC&&!audioCtx)audioCtx=new AC();
+      if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+    }catch(e){}
+    if('speechSynthesis' in window){
+      try{
+        const u=new SpeechSynthesisUtterance('');
+        u.volume=0;
+        window.speechSynthesis.speak(u);
+        loadVoices();
+      }catch(e){}
+    }
+    audioUnlocked=true;
+  }
+}
+
+function testVoice(){
+  unlockAudio();
+  const pet=localStorage.getItem('pet_name')||'Эмо';
+  const owner=localStorage.getItem('owner_name')||'Хозяин';
+  const msg='Пи-пип! Привет, '+owner+'! Я '+pet+'!';
+  statusEl.innerText=msg;
+  setEm('happy');
+  speak(msg,'happy');
+}
+
+function onFaceTap(){
+  unlockAudio();
+  if(!micActive){
+    startMic();
+  }else{
+    setEm('love');
+    lookAt(0,-6);
+    const owner=localStorage.getItem('owner_name')||'Хозяин';
+    const msg='Мур-мяу, '+owner+'!';
+    statusEl.innerText=msg;
+    speak(msg,'love');
+  }
+}
+
+function speak(t,emotion='neutral'){
+  playEmoSound(emotion);
+
+  if(window.AndroidApp&&typeof window.AndroidApp.speakText==='function'){
+    isBusy=false;
+    setTimeout(()=>window.AndroidApp.speakText(t),180);
+    return;
+  }
+  try{
+    if(!('speechSynthesis' in window)||!t){
+      isSpeaking=false;isBusy=false;setTalking(false);
+      if(micActive)setTimeout(restartRecog,250);
+      return;
+    }
+    if(recog)try{recog.abort()}catch(e){}
+    window.speechSynthesis.cancel();
+    isSpeaking=true;
+    setTalking(true);
+
+    // Небольшая пауза 220 мс, чтобы сначала прозвучал милый робо-бип EMO, а затем голос
+    setTimeout(()=>{
+      const u=new SpeechSynthesisUtterance(t);
+      u.lang='ru-RU';
+      if(ruVoice)u.voice=ruVoice;
+      // Фирменные параметры голоса EMO: высокий звонкий тембр (1.65) и бодрый темп (1.14)
+      u.pitch=(emotion==='angry')?0.95:1.65;
+      u.rate=(emotion==='sleep')?0.88:1.14;
+      u.volume=1.0;
+
+      let finished=false;
+      const done=()=>{
+        if(finished)return;
+        finished=true;
+        isSpeaking=false;
+        isBusy=false;
+        setTalking(false);
+        if(micActive)setTimeout(restartRecog,300);
+      };
+      u.onend=done;
+      u.onerror=done;
+      window.speechSynthesis.speak(u);
+      setTimeout(done,Math.max(3000,t.length*105));
+    },220);
+  }catch(e){
+    isSpeaking=false;isBusy=false;setTalking(false);
+    if(micActive)setTimeout(restartRecog,250);
+  }
+}
+
+async function sendAct(a){
+  if(a==='sleep')setEm('sleep');
+  if(a==='left'||a==='turn_around_left')lookAt(-26,0);
+  if(a==='right'||a==='turn_around_right')lookAt(26,0);
+  if(a==='head_up')lookAt(0,-18);
+  if(a==='head_down')lookAt(0,18);
+  if(a==='light_on'){lightOn=true;lightBtn.classList.add('light-on')}
+  if(a==='light_off'){lightOn=false;lightBtn.classList.remove('light-on')}
+  if(localStorage.getItem('car_enabled')==='false')return;
+  const ip=localStorage.getItem('car_ip')||DEF_IP;
+  if(!ip||!a||a==='none')return;
+  try{
+    const c=new AbortController();
+    setTimeout(()=>c.abort(),1200);
+    fetch(ip+'/action?cmd='+encodeURIComponent(a),{mode:'no-cors',signal:c.signal}).catch(()=>{});
+  }catch(e){}
+}
+
+function toggleLight(){
+  unlockAudio();
+  lightOn=!lightOn;
+  if(lightOn){
+    lightBtn.classList.add('light-on');
+    sendAct('light_on');
+    playEmoSound('surprised');
+    statusEl.innerText='Подсветка включена';
+  }else{
+    lightBtn.classList.remove('light-on');
+    sendAct('light_off');
+    playEmoSound('neutral');
+    statusEl.innerText='Подсветка выключена';
+  }
+}
+
+function toggleMic(){
+  unlockAudio();
+  if(micActive)stopMic();else startMic();
+}
+
+function stopMic(){
+  micActive=false;isBusy=false;isSpeaking=false;setTalking(false);
+  if(recog)try{recog.abort()}catch(e){}
+  micBtn.innerText='🎙️ Микрофон: ВЫКЛ';micBtn.classList.remove('mic-on');
+  statusEl.innerText='Микрофон выключен';setEm('neutral');
+}
+
+function restartRecog(){
+  if(!micActive||isBusy||isSpeaking||window.AndroidApp)return;
+  try{recog.start()}catch(e){}
+}
+
+setInterval(()=>{
+  if(micActive&&!isBusy&&!isSpeaking&&!window.AndroidApp){
+    restartRecog();
+  }
+},3500);
+
+function startMic(){
+  if(window.AndroidApp)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){statusEl.innerText='Браузер не поддерживает голосовой ввод (откройте в Chrome)';return}
+  if(micActive)return;
+  if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
+
+  playEmoSound('listen');
+
+  recog=new SR();
+  recog.lang='ru-RU';
+  recog.interimResults=false;
+  recog.maxAlternatives=1;
+
+  recog.onstart=()=>{
+    micActive=true;
+    micBtn.innerText='🎙️ Микрофон: ВКЛ';micBtn.classList.add('mic-on');
+    if(!isBusy&&!isSpeaking){setEm('surprised');statusEl.innerText='🎙️ Слушаю вас...'}
+  };
+
+  recog.onresult=async(e)=>{
+    const txt=e.results[0][0].transcript;
+    if(txt&&txt.trim().length>0){
+      isBusy=true;
+      statusEl.innerText='Вы: '+txt;
+      await processSpeech(txt);
+    }
+  };
+
+  recog.onerror=(e)=>{
+    if(e.error==='not-allowed'){stopMic();statusEl.innerText='Нет доступа к микрофону'}
+    else if(micActive&&!isBusy&&!isSpeaking)setTimeout(restartRecog,400);
+  };
+
+  recog.onend=()=>{
+    if(micActive&&!isBusy&&!isSpeaking)setTimeout(restartRecog,250);
+  };
+
+  try{recog.start()}catch(e){statusEl.innerText='Ошибка старта: '+e.message}
+}
+
+function capitalizeName(s){
+  const clean=s.replace(/[^а-яА-ЯёЁa-zA-Z0-9-]/g,'').trim();
+  if(!clean)return '';
+  return clean.charAt(0).toUpperCase()+clean.slice(1).toLowerCase();
+}
+
+function parseNumberRu(str){
+  const digitMatch=str.match(/(\d+(?:[.,]\d+)?)/);
+  if(digitMatch)return parseFloat(digitMatch[1].replace(',','.'));
+  if(/полтора|полторы/.test(str))return 1.5;
+  if(/полметра|пол\s+метра/.test(str))return 0.5;
+  const words={
+    'один':1,'одна':1,'одного':1,'метр':1,
+    'два':2,'две':2,'двух':2,
+    'три':3,'трёх':3,'трех':3,
+    'четыре':4,'четырёх':4,'четырех':4,
+    'пять':5,'пяти':5,
+    'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,
+    'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,
+    'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100
+  };
+  for(const [w,val] of Object.entries(words)){
+    if(new RegExp('(^|\s)'+w+'(\s|$)','i').test(str))return val;
+  }
+  return null;
+}
+
+function checkOfflineIntent(rawTxt){
+  const t=rawTxt.toLowerCase().trim();
+  const pet=localStorage.getItem('pet_name')||'Эмо';
+  const owner=localStorage.getItem('owner_name')||'Хозяин';
+
+  const ownerMatch=t.match(/(?:меня зовут|называй меня|зови меня|я твой хозяин|мой имя)\s+([а-яёa-z-]+)/i);
+  if(ownerMatch){
+    const newOwner=capitalizeName(ownerMatch[1]);
+    if(newOwner){
+      localStorage.setItem('owner_name',newOwner);
+      syncInputs();
+      return {text:'Ура-ура! Приятно познакомиться, '+newOwner+'! Я запомнил твоё имя!',emotion:'love',action:'wiggle'};
+    }
+  }
+
+  const petMatch=t.match(/(?:тебя зовут|твоё имя|твое имя|теперь ты)\s+([а-яёa-z-]+)/i);
+  if(petMatch){
+    const newPet=capitalizeName(petMatch[1]);
+    if(newPet){
+      localStorage.setItem('pet_name',newPet);
+      syncInputs();
+      return {text:'Пи-пип! Теперь меня зовут '+newPet+'!',emotion:'happy',action:'dance'};
+    }
+  }
+
+  if(/метр|сантиметр|см\b/.test(t)){
+    let val=parseNumberRu(t);
+    if(val===null)val=1;
+    const isCm=/сантиметр|см\b/.test(t);
+    const meters=isCm?(val/100):val;
+    if(meters>0&&meters<=10){
+      const isBack=/назад|обратно/.test(t);
+      const label=isCm?(val+' сантиметров'):(meters===1?'один метр':meters+' метра');
+      return {
+        text:(isBack?'Сдаю назад на ':'Еду вперёд ')+label+'!',
+        emotion:'happy',
+        action:(isBack?'back_m:':'forward_m:')+meters.toFixed(2)
+      };
+    }
+  }
+
+  if(/развернись.*влево|разворот.*влево|кругом.*влево/.test(t))
+    return {text:'Разворачиваюсь влево!',emotion:'happy',action:'turn_around_left'};
+  if(/развернись.*вправо|разворот.*вправо|кругом.*вправо/.test(t))
+    return {text:'Разворачиваюсь вправо!',emotion:'happy',action:'turn_around_right'};
+
+  if(/включи свет|включи фонар|свет включи|подсветк/.test(t))
+    return {text:'Включаю фары, '+owner+'!',emotion:'surprised',action:'light_on'};
+  if(/выключи свет|выключи фонар|свет выключи|погаси/.test(t))
+    return {text:'Выключаю свет.',emotion:'neutral',action:'light_off'};
+  if(/поморгай|мигни/.test(t))
+    return {text:'Моргаю фарами!',emotion:'happy',action:'light_blink'};
+  if(/посмотри вверх|голову вверх|камеру вверх|подними голову/.test(t))
+    return {text:'Смотрю вверх на тебя, '+owner+'!',emotion:'happy',action:'head_up'};
+  if(/посмотри вниз|голову вниз|камеру вниз|опусти голову/.test(t))
+    return {text:'Смотрю вниз.',emotion:'neutral',action:'head_down'};
+  if(/смотри прямо|голову прямо|камеру прямо/.test(t))
+    return {text:'Смотрю прямо!',emotion:'neutral',action:'head_center'};
+
+  if(/стой|стоп|остановись|замри/.test(t))
+    return {text:'Стоп! Остановился, '+owner+'!',emotion:'surprised',action:'stop'};
+  if(/гуляй|патрул|автопилот|охраняй/.test(t))
+    return {text:'Пошёл гулять! Слежу за краем стола и стенами!',emotion:'happy',action:'patrol_on'};
+  if(/по линии|трасса|по следу/.test(t))
+    return {text:'Еду по линии!',emotion:'happy',action:'line_on'};
+  if(/станцуй|танцуй|танец/.test(t))
+    return {text:'Юху! Танцую для тебя, '+owner+'!',emotion:'love',action:'dance'};
+  if(/покружись|крутись|волчок/.test(t))
+    return {text:'Уи-и-и! Кружусь!',emotion:'happy',action:'spin'};
+  if(/осмотрись|посмотри вокруг|разведка/.test(t))
+    return {text:'Осматриваю территорию!',emotion:'surprised',action:'look_around'};
+  if(/спать|отдыхай|выключись|спокойной ночи/.test(t))
+    return {text:'Баю-бай, '+owner+'... засыпаю.',emotion:'sleep',action:'sleep'};
+  if(/влево|налево/.test(t))
+    return {text:'Поворачиваю налево!',emotion:'neutral',action:'left'};
+  if(/вправо|направо/.test(t))
+    return {text:'Поворачиваю направо!',emotion:'neutral',action:'right'};
+  if(/назад|обратно/.test(t))
+    return {text:'Пи-пи-пи, сдаю назад!',emotion:'neutral',action:'back'};
+  if(/вперёд|вперед|едь|прямо|газ/.test(t))
+    return {text:'Поехали вперёд!',emotion:'happy',action:'forward'};
+
+  if(/привет|здравствуй|доброе утро|добрый день|добрый вечер/.test(t))
+    return {text:'Привет-привет, '+owner+'! Я '+pet+', готов играть!',emotion:'happy',action:'wiggle'};
+  if(/как тебя зовут|кто ты|твоё имя|твое имя/.test(t))
+    return {text:'Я '+pet+', твой карманный робот-питомец!',emotion:'happy',action:'nod_yes'};
+  if(/кто твой хозяин|чей ты|как меня зовут/.test(t))
+    return {text:'Мой лучший друг и хозяин — '+owner+'!',emotion:'love',action:'happy_hop'};
+  if(/как дела|как настроение|как ты/.test(t)){
+    const replies=[
+      'Супер-пупер, '+owner+'! Батарейки полные!',
+      'Отлично, '+owner+'! Давай потанцуем или покатаемся?',
+      'Очень рад тебя слышать, '+owner+'!'
+    ];
+    return {text:replies[Math.floor(Math.random()*replies.length)],emotion:'happy',action:'wiggle'};
+  }
+  if(/молодец|хороший робот|спасибо|красавчик|умница/.test(t))
+    return {text:'Уии, спасибо, '+owner+'! Я очень стараюсь!',emotion:'love',action:'happy_hop'};
+  if(/шутк|анекдот|рассмеши/.test(t)){
+    const jokes=[
+      'Почему роботы не боятся грозы? Потому что у них железные нервы! Хи-хи!',
+      'Что говорит робот розетке? Привет, красотка, между нами искра!',
+      'Я не ленивый, '+owner+', я просто в режиме энергосбережения!'
+    ];
+    return {text:jokes[Math.floor(Math.random()*jokes.length)],emotion:'happy',action:'laugh'};
+  }
+  if(/фас|охрана|чужой|злись/.test(t))
+    return {text:'Р-р-р! Включаю режим охраны, '+owner+'!',emotion:'angry',action:'look_around'};
+
+  return null;
+}
+
+async function processSpeech(txt){
+  const offlineRes=checkOfflineIntent(txt);
+  if(offlineRes){
+    const em=offlineRes.emotion||'neutral';
+    statusEl.innerText=offlineRes.text;
+    setEm(em);
+    sendAct(offlineRes.action||'none');
+    speak(offlineRes.text,em);
+    return;
+  }
+  await askCloudAI(txt);
+}
+
+async function askCloudAI(txt){
+  statusEl.innerText='Думаю...';
+  const orKey=localStorage.getItem('or_key');
+  const orModel=localStorage.getItem('or_model')||DEF_MODEL;
+  const pet=localStorage.getItem('pet_name')||'Эмо';
+  const owner=localStorage.getItem('owner_name')||'Хозяин';
+
+  const sysPrompt='Ты милый мультяшный робот-питомец по имени '+pet+' (в стиле Living.AI EMO). Твоего хозяина зовут '+owner+'. Отвечай коротко (1-2 предложения), игриво и эмоционально по-русски. Выбери action из списка: "patrol_on","line_on","stop","forward","back","left","right","turn_around_left","turn_around_right","look_around","spin","dance","wiggle","happy_hop","nod_yes","laugh","head_up","head_down","head_center","light_on","light_off","light_blink","sleep","none". Верни ТОЛЬКО валидный JSON без markdown: {"text":"ответ","emotion":"happy|angry|surprised|love|sleep|neutral","action":"команда"}';
+
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),7000);
+
+  try{
+    let raw='';
+    if(orKey){
+      const r=await fetch(OR_URL,{
+        method:'POST',
+        signal:ctrl.signal,
+        headers:{
+          'Authorization':'Bearer '+orKey,
+          'Content-Type':'application/json',
+          'HTTP-Referer':location.origin,
+          'X-Title':'EMO AI Pet'
+        },
+        body:JSON.stringify({
+          model:orModel,
+          messages:[{role:'system',content:sysPrompt},{role:'user',content:txt}]
+        })
+      });
+      const d=await r.json();
+      if(!r.ok||d.error)throw new Error(d.error?.message||('HTTP '+r.status));
+      raw=d.choices[0].message.content;
+    }else{
+      const r=await fetch(POLL_URL,{
+        method:'POST',
+        signal:ctrl.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          messages:[{role:'system',content:sysPrompt},{role:'user',content:txt}],
+          model:'openai',
+          jsonMode:true
+        })
+      });
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      raw=await r.text();
+    }
+    clearTimeout(timer);
+
+    const jm=raw.match(/\{[\s\S]*\}/);
+    const res=JSON.parse(jm?jm[0]:raw);
+    const em=res.emotion||'neutral';
+    statusEl.innerText=res.text||'Готово';
+    setEm(em);
+    sendAct(res.action||'none');
+    speak(res.text||'',em);
+  }catch(e){
+    clearTimeout(timer);
+    const fallback=owner+', я тебя услышал: «'+txt+'»! Но интернет сейчас отдыхает.';
+    statusEl.innerText=fallback;
+    setEm('happy');
+    speak(fallback,'happy');
+  }
+}
+
+window.setNativeStatus=function(msg){statusEl.innerText=msg;};
+window.onNativeSpeech=function(txt){
+  statusEl.innerText='Вы: '+txt;
+  processSpeech(txt);
+};
+if(window.AndroidApp){
+  micBtn.innerText='🎙️ Vosk: АВТО';
+  micBtn.classList.add('mic-on');
+}
+</script>
+</body>
+</html>
